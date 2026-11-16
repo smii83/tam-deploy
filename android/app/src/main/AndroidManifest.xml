@@ -18,7 +18,7 @@
     </queries>
 
     <application
-        android:label="منصة تم التعليمية"
+        android:label="تم TAM"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
