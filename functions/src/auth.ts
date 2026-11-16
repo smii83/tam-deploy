@@ -2,14 +2,15 @@ import * as admin from "firebase-admin";
 import { CallableRequest, HttpsError } from "firebase-functions/v2/https";
 
 /**
- * Shared admin allowlist (kept aligned with Firestore/Storage rules & web admin).
+ * Admin allowlist by immutable Firebase Auth UID (kept aligned with the
+ * Firestore/Storage rules). NEVER identify admins by e-mail: e-mail addresses
+ * are not verified at sign-up, so anyone could register "admin@..." and
+ * inherit admin rights. Additional admins can be granted by creating an
+ * `admins/{uid}` document with the Admin SDK / Firebase console.
  */
-export const ADMIN_EMAILS = [
-  "tam.app83@gmail.com",
-  "tm.app83@gmail.com",
-  "tamteach01@gmail.com",
-  "admin@tam.com",
-  "admin@eduspark.com",
+export const ADMIN_UIDS: readonly string[] = [
+  "MNxzQVWbRxNVNTR8OO9wtzNsQhM2", // tam.app83@gmail.com
+  "VAcKQme6rAa0cQ5agaPJ4765twD2", // tm.app83@gmail.com
 ];
 
 /**
@@ -25,15 +26,14 @@ export function requireAuth(request: CallableRequest): string {
 }
 
 /**
- * Checks whether the caller is an administrator via allowlisted email
+ * Checks whether the caller is an administrator via the UID allowlist
  * or an `admins/{uid}` document.
  * @param {CallableRequest} request Incoming callable request.
  * @return {Promise<boolean>} True if caller is an admin.
  */
 export async function isAdminCaller(request: CallableRequest): Promise<boolean> {
   const uid = requireAuth(request);
-  const email = String(request.auth?.token?.email ?? "").toLowerCase().trim();
-  if (ADMIN_EMAILS.includes(email)) {
+  if (ADMIN_UIDS.includes(uid)) {
     return true;
   }
   const adminDoc = await admin.firestore().collection("admins").doc(uid).get();

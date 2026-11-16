@@ -11,6 +11,8 @@ import firebase from "firebase/compat/app";
 import "firebase/compat/firestore";
 
 const PROJECT_ID = "tam-rules-isolated";
+// Real admin account (tm.app83@gmail.com). Admin identity is by UID, not by e-mail.
+const ADMIN_UID = "VAcKQme6rAa0cQ5agaPJ4765twD2";
 
 let testEnv: RulesTestEnvironment;
 
@@ -98,7 +100,7 @@ describe("Firestore Security Rules Integration Tests (Isolated Emulator)", () =>
   it("enforces /subscriptions schema, server timestamp, duration<=180, and ownership", async () => {
     const stu1Db = testEnv.authenticatedContext("stu1", { email: "stu1@test.com" }).firestore();
     const stu2Db = testEnv.authenticatedContext("stu2", { email: "stu2@test.com" }).firestore();
-    const adminDb = testEnv.authenticatedContext("adm1", { email: "admin@tam.com" }).firestore();
+    const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: "tm.app83@gmail.com" }).firestore();
 
     const validSub = {
       user_email: "stu1@test.com",
@@ -143,7 +145,7 @@ describe("Firestore Security Rules Integration Tests (Isolated Emulator)", () =>
 
   it("restricts curriculum catalog writes & server-only collections to admins / Admin SDK", async () => {
     const stuDb = testEnv.authenticatedContext("stu1", { email: "stu1@test.com" }).firestore();
-    const adminDb = testEnv.authenticatedContext("adm1", { email: "tam.app83@gmail.com" }).firestore();
+    const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: "tm.app83@gmail.com" }).firestore();
 
     await assertSucceeds(adminDb.collection("subjects").doc("phy12").set({ name_ar: "فيزياء", grade: 12 }));
     await assertSucceeds(stuDb.collection("subjects").doc("phy12").get());
@@ -153,6 +155,27 @@ describe("Firestore Security Rules Integration Tests (Isolated Emulator)", () =>
     await assertFails(adminDb.collection("rate_limits").doc("stu1").set({ chat_count: 0 }));
     await assertFails(adminDb.collection("lesson_qa_cache").doc("k1").set({ answer: "x" }));
     await assertFails(adminDb.collection("admins").doc("adm1").set({ email: "admin@tam.com" }));
+  });
+
+  it("SECURITY: an e-mail claim alone (even admin@tam.com) never grants admin rights", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().collection("users").doc("victim").set({ name: "Victim", is_subscribed: false });
+      await ctx.firestore().collection("grades").doc("g1").set({ name_ar: "الصف 12" });
+    });
+    for (const email of ["admin@tam.com", "tamteach01@gmail.com", "tm.app83@gmail.com", "tam.app83@gmail.com"]) {
+      for (const verified of [false, true]) {
+        const spoof = testEnv.authenticatedContext("attacker", { email, email_verified: verified }).firestore();
+        await assertFails(spoof.collection("users").doc("victim").get());
+        await assertFails(spoof.collection("users").doc("victim").update({ is_subscribed: true }));
+        await assertFails(spoof.collection("grades").doc("g1").delete());
+        await assertFails(spoof.collection("config").doc("ai").set({ gemini_api_key: "evil" }));
+      }
+    }
+    // the real admin UIDs keep working
+    const real = testEnv.authenticatedContext(ADMIN_UID, { email: "tm.app83@gmail.com" }).firestore();
+    await assertSucceeds(real.collection("users").doc("victim").get());
+    const real2 = testEnv.authenticatedContext("MNxzQVWbRxNVNTR8OO9wtzNsQhM2").firestore();
+    await assertSucceeds(real2.collection("config").doc("ai").set({ model: "gemini-2.5-flash" }));
   });
 });
 

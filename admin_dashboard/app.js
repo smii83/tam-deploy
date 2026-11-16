@@ -194,8 +194,8 @@ async function loadGrades() {
     const grades = await fsList('grades', { orderBy: 'grade_number' });
     let h = '';
     grades.forEach(g => {
-      const gid = escapeHtml(g.id);
-      h += `<div class="grade-card ${g.is_visible ? '' : 'hidden-grade'}"><div class="grade-num">${escapeHtml(g.grade_number)}</div><div class="grade-name">${escapeHtml(g.name_ar)}</div><div class="grade-meta">${escapeHtml(g.name_en)}</div><div class="grade-actions"><label class="toggle-switch"><input type="checkbox" ${g.is_visible ? 'checked' : ''} onchange="toggleGrade('${gid}',this.checked)"/><div class="toggle-track"></div></label><span style="font-size:0.82rem;color:var(--text-muted)">${g.is_visible ? 'ظاهر' : 'مخفي'}</span></div></div>`;
+      const gid = jsArg(g.id);
+      h += `<div class="grade-card ${g.is_visible ? '' : 'hidden-grade'}"><div class="grade-num">${escapeHtml(g.grade_number)}</div><div class="grade-name">${escapeHtml(g.name_ar)}</div><div class="grade-meta">${escapeHtml(g.name_en)}</div><div class="grade-actions"><label class="toggle-switch"><input type="checkbox" ${g.is_visible ? 'checked' : ''} onchange="toggleGrade(${gid},this.checked)"/><div class="toggle-track"></div></label><span style="font-size:0.82rem;color:var(--text-muted)">${g.is_visible ? 'ظاهر' : 'مخفي'}</span></div></div>`;
     });
     document.getElementById('gradesList').innerHTML = h || '<p class="empty-msg">لا توجد صفوف</p>';
   } catch (e) { document.getElementById('gradesList').innerHTML = '<p class="empty-msg">خطأ: ' + escapeHtml(e.message) + '</p>'; }
@@ -270,8 +270,8 @@ async function loadSubjects() {
     if (!subs.length) { document.getElementById('subjectsList').innerHTML = '<p class="empty-msg">لا توجد مواد — أضف مادة جديدة</p>'; return; }
     let h = '<table><thead><tr><th>الأيقونة</th><th>المادة (عربي)</th><th>المادة (إنجليزي)</th><th>الترتيب</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
     subs.forEach(s => {
-      const sid = escapeHtml(s.id);
-      h += `<tr><td>${escapeHtml(s.icon || '📘')}</td><td>${escapeHtml(s.name_ar)}</td><td>${escapeHtml(s.name_en || '—')}</td><td>${escapeHtml(s.sort_order || 0)}</td><td><label class="toggle-switch"><input type="checkbox" ${s.is_visible ? 'checked' : ''} onchange="toggleSubject('${sid}',this.checked)"/><div class="toggle-track"></div></label></td><td class="actions-cell"><button class="btn-icon" onclick="editSubject('${sid}')">✏️</button><button class="btn-icon btn-danger" onclick="deleteSubject('${sid}')">🗑️</button></td></tr>`;
+      const sid = jsArg(s.id);
+      h += `<tr><td>${escapeHtml(s.icon || '📘')}</td><td>${escapeHtml(s.name_ar)}</td><td>${escapeHtml(s.name_en || '—')}</td><td>${escapeHtml(s.sort_order || 0)}</td><td><label class="toggle-switch"><input type="checkbox" ${s.is_visible ? 'checked' : ''} onchange="toggleSubject(${sid},this.checked)"/><div class="toggle-track"></div></label></td><td class="actions-cell"><button class="btn-icon" onclick="editSubject(${sid})">✏️</button><button class="btn-icon btn-danger" onclick="deleteSubject(${sid})">🗑️</button></td></tr>`;
     });
     document.getElementById('subjectsList').innerHTML = h + '</tbody></table>';
   } catch (e) { document.getElementById('subjectsList').innerHTML = '<p class="empty-msg">خطأ: ' + escapeHtml(e.message) + '</p>'; }
@@ -337,8 +337,8 @@ async function loadLessons() {
     if (!items.length) { document.getElementById('lessonsList').innerHTML = '<p class="empty-msg">لا توجد دروس</p>'; return; }
     let h = '<table><thead><tr><th>#</th><th>العنوان</th><th>المدة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
     items.forEach(l => {
-      const lid = escapeHtml(l.id);
-      h += `<tr><td>${escapeHtml(l.sort_order || 0)}</td><td>${escapeHtml(l.title_ar || l.name || '')}</td><td>${escapeHtml(l.duration_min || 0)} د</td><td><label class="toggle-switch"><input type="checkbox" ${l.is_active ? 'checked' : ''} onchange="toggleLesson('${lid}',this.checked)"/><div class="toggle-track"></div></label></td><td class="actions-cell"><button class="btn-icon" onclick="editLesson('${lid}')">✏️</button><button class="btn-icon btn-danger" onclick="deleteLesson('${lid}')">🗑️</button></td></tr>`;
+      const lid = jsArg(l.id);
+      h += `<tr><td>${escapeHtml(l.sort_order || 0)}</td><td>${escapeHtml(l.title_ar || l.name || '')}</td><td>${escapeHtml(l.duration_min || 0)} د</td><td><label class="toggle-switch"><input type="checkbox" ${l.is_active ? 'checked' : ''} onchange="toggleLesson(${lid},this.checked)"/><div class="toggle-track"></div></label></td><td class="actions-cell"><button class="btn-icon" onclick="editLesson(${lid})">✏️</button><button class="btn-icon btn-danger" onclick="deleteLesson(${lid})">🗑️</button></td></tr>`;
     });
     document.getElementById('lessonsList').innerHTML = h + '</tbody></table>';
   } catch (e) { document.getElementById('lessonsList').innerHTML = '<p class="empty-msg">خطأ: ' + escapeHtml(e.message) + '</p>'; }
@@ -838,12 +838,12 @@ async function loadPdfs() {
     items.forEach(p => {
       const il = ilMap[p.id];
       const isSummary = p.pdf_type === 'summary';
-      const pid = escapeHtml(p.id);
-      const genBtn = isSummary ? `<button class="btn-icon" title="توليد / إعادة توليد الشرح التفاعلي" onclick="generateLessonFor('${pid}')">🎬</button>` : '';
-      const audioBtn = (isSummary && il && il.status === 'ready' && !il.audio_complete) ? `<button class="btn-icon" title="إكمال الصوت الناقص" onclick="generateLessonFor('${pid}','audio')">🔊</button>` : '';
+      const pid = jsArg(p.id);
+      const genBtn = isSummary ? `<button class="btn-icon" title="توليد / إعادة توليد الشرح التفاعلي" onclick="generateLessonFor(${pid})">🎬</button>` : '';
+      const audioBtn = (isSummary && il && il.status === 'ready' && !il.audio_complete) ? `<button class="btn-icon" title="إكمال الصوت الناقص" onclick="generateLessonFor(${pid},'audio')">🔊</button>` : '';
       const safeUrl = p.file_url && /^https?:\/\//i.test(String(p.file_url).trim()) ? escapeHtml(String(p.file_url).trim()) : '';
       const linkBtn = safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-icon" title="معاينة أو تحميل الملف" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">📥</a>` : '<span style="opacity:0.3">—</span>';
-      h += `<tr><td>${escapeHtml(p.title_ar || p.name || 'ملف بدون عنوان')}</td><td><span class="badge badge-blue">${escapeHtml(types[p.pdf_type] || p.pdf_type || '—')}</span></td><td>${linkBtn}</td><td>${lessonStatusBadge(p, il, generatingLessons)}</td><td><label class="toggle-switch"><input type="checkbox" ${p.is_active ? 'checked' : ''} onchange="togglePdf('${pid}',this.checked)"/><div class="toggle-track"></div></label></td><td class="actions-cell">${genBtn}${audioBtn}<button class="btn-icon btn-danger" onclick="deletePdf('${pid}')" title="حذف الملف">🗑️</button></td></tr>`;
+      h += `<tr><td>${escapeHtml(p.title_ar || p.name || 'ملف بدون عنوان')}</td><td><span class="badge badge-blue">${escapeHtml(types[p.pdf_type] || p.pdf_type || '—')}</span></td><td>${linkBtn}</td><td>${lessonStatusBadge(p, il, generatingLessons)}</td><td><label class="toggle-switch"><input type="checkbox" ${p.is_active ? 'checked' : ''} onchange="togglePdf(${pid},this.checked)"/><div class="toggle-track"></div></label></td><td class="actions-cell">${genBtn}${audioBtn}<button class="btn-icon btn-danger" onclick="deletePdf(${pid})" title="حذف الملف">🗑️</button></td></tr>`;
     });
     document.getElementById('pdfsList').innerHTML = h + '</tbody></table>';
   } catch (e) { document.getElementById('pdfsList').innerHTML = '<p class="empty-msg">خطأ: ' + escapeHtml(e.message) + '</p>'; }
@@ -1152,9 +1152,9 @@ function renderStudents(list) {
     const isSubscribed = s.is_subscribed === true ||
       activeSubKeys.has(s.firebase_uid || s.id) ||
       (s.email && activeSubKeys.has(String(s.email).toLowerCase()));
-    const sid = escapeHtml(s.id);
-    const semail = escapeHtml(s.email || '');
-    const suid = escapeHtml(s.firebase_uid || s.id);
+    const sid = jsArg(s.id);
+    const semail = jsArg(s.email || '');
+    const suid = jsArg(s.firebase_uid || s.id);
     h += `<tr>
       <td>${escapeHtml(s.name || '—')}</td>
       <td>${escapeHtml(s.email || '—')}</td>
@@ -1163,10 +1163,10 @@ function renderStudents(list) {
       <td>${isSubscribed ? '<span class="badge badge-green">✓ مشترك</span>' : '<span class="badge badge-red">غير مشترك</span>'}</td>
       <td>${s.created ? new Date(s.created.seconds * 1000).toLocaleDateString('ar') : '—'}</td>
       <td class="actions-cell">
-        <button class="btn-icon" onclick="openStudentModal('${sid}')" title="تعديل الطالب">✏️</button>
-        <button class="btn-icon" onclick="toggleBlockStudent('${sid}', ${isBlocked})" title="${isBlocked ? 'إلغاء الحظر' : 'حظر الطالب'}">${isBlocked ? '🔓' : '🚫'}</button>
-        <button class="btn-icon" onclick="openEditSubscriptionDurationModal('${sid}', '${semail}', '${suid}')" title="تعديل مدة الاشتراك">💰</button>
-        <button class="btn-icon btn-danger" onclick="deleteStudent('${sid}')" title="حذف الطالب">🗑️</button>
+        <button class="btn-icon" onclick="openStudentModal(${sid})" title="تعديل الطالب">✏️</button>
+        <button class="btn-icon" onclick="toggleBlockStudent(${sid}, ${isBlocked})" title="${isBlocked ? 'إلغاء الحظر' : 'حظر الطالب'}">${isBlocked ? '🔓' : '🚫'}</button>
+        <button class="btn-icon" onclick="openEditSubscriptionDurationModal(${sid}, ${semail}, ${suid})" title="تعديل مدة الاشتراك">💰</button>
+        <button class="btn-icon btn-danger" onclick="deleteStudent(${sid})" title="حذف الطالب">🗑️</button>
       </td>
     </tr>`;
   });
@@ -1398,8 +1398,8 @@ async function loadSubscriptions() {
     let h = toolbar + '<table><thead><tr><th>البريد</th><th>Firebase UID</th><th>الخطة</th><th>الحالة</th><th>البداية</th><th>النهاية</th><th>إجراءات</th></tr></thead><tbody>';
     items.forEach(s => {
       const status = s.status || '—';
-      const subId = escapeHtml(s.id);
-      h += `<tr><td>${escapeHtml(s.user_email || '—')}</td><td style="font-size:0.75rem;color:var(--text-muted)">${escapeHtml((s.firebase_uid || '').substring(0, 14))}…</td><td>${escapeHtml(s.plan || '—')}</td><td><span class="badge ${escapeHtml(bc[status] || '')}">${escapeHtml(st[status] || status)}</span></td><td>${s.start_date ? new Date(s.start_date).toLocaleDateString('ar') : '—'}</td><td>${s.end_date ? new Date(s.end_date).toLocaleDateString('ar') : '—'}</td><td class="actions-cell">${status !== 'active' ? `<button class="btn-icon" onclick="activateSub('${subId}')">✅</button>` : ''} ${status === 'active' ? `<button class="btn-icon btn-danger" onclick="cancelSub('${subId}')">🚫</button>` : ''}<button class="btn-icon btn-danger" onclick="deleteSub('${subId}')">🗑️</button></td></tr>`;
+      const subId = jsArg(s.id);
+      h += `<tr><td>${escapeHtml(s.user_email || '—')}</td><td style="font-size:0.75rem;color:var(--text-muted)">${escapeHtml((s.firebase_uid || '').substring(0, 14))}…</td><td>${escapeHtml(s.plan || '—')}</td><td><span class="badge ${escapeHtml(bc[status] || '')}">${escapeHtml(st[status] || status)}</span></td><td>${s.start_date ? new Date(s.start_date).toLocaleDateString('ar') : '—'}</td><td>${s.end_date ? new Date(s.end_date).toLocaleDateString('ar') : '—'}</td><td class="actions-cell">${status !== 'active' ? `<button class="btn-icon" onclick="activateSub(${subId})">✅</button>` : ''} ${status === 'active' ? `<button class="btn-icon btn-danger" onclick="cancelSub(${subId})">🚫</button>` : ''}<button class="btn-icon btn-danger" onclick="deleteSub(${subId})">🗑️</button></td></tr>`;
     });
     document.getElementById('subscriptionsList').innerHTML = h + '</tbody></table>';
   } catch (e) { document.getElementById('subscriptionsList').innerHTML = '<p class="empty-msg">خطأ: ' + escapeHtml(e.message) + '</p>'; }

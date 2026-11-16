@@ -81,9 +81,9 @@ describe("Cloud Functions <-> Auth <-> Firestore Emulator Integration Tests", ()
     student1 = await createAuthUser(`int_stu1_${suffix}@test.com`, "Pass1234!");
     student2 = await createAuthUser(`int_stu2_${suffix}@test.com`, "Pass1234!");
     blockedStudent = await createAuthUser(`int_blocked_${suffix}@test.com`, "Pass1234!");
-    adminUser = await createAuthUser(`tam.app83@gmail.com`, "AdminPass123!").catch(async () =>
-      signInAuthUser(`tam.app83@gmail.com`, "AdminPass123!")
-    );
+    // Admin identity is by UID (admins/{uid} doc), never by e-mail address.
+    adminUser = await createAuthUser(`int_admin_${suffix}@test.com`, "AdminPass123!");
+    await db.collection("admins").doc(adminUser.uid).set({ created: new Date().toISOString() });
 
     createdUids.push(student1.uid, student2.uid, blockedStudent.uid, adminUser.uid);
 

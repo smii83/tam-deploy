@@ -26,7 +26,7 @@ import {
   validateAppleReceiptWithVerify,
   type LessonContent,
 } from "../../functions/src/logic";
-import { ADMIN_EMAILS, requireAuth } from "../../functions/src/auth";
+import { ADMIN_UIDS, requireAuth } from "../../functions/src/auth";
 
 // Helper to build a synthetic 16-bit mono PCM buffer
 function makeSinePcm(rate: number, seconds: number, freq = 440, amp = 0.5): Buffer {
@@ -384,8 +384,9 @@ describe("Gemini Fallback & Rate Limiter", () => {
     expect(store.get("u1")?.chat_count).toBe(0);
   });
 
-  it("requireAuth validates caller UID and ADMIN_EMAILS includes core admin accounts", () => {
-    expect(ADMIN_EMAILS).toContain("admin@tam.com");
+  it("requireAuth validates caller UID and the admin allowlist is UID-based (never e-mail)", () => {
+    expect(ADMIN_UIDS).toContain("VAcKQme6rAa0cQ5agaPJ4765twD2");
+    expect(ADMIN_UIDS.every((u) => !u.includes("@"))).toBe(true);
     expect(() => requireAuth({ auth: undefined } as never)).toThrow(/يجب تسجيل الدخول/);
     expect(requireAuth({ auth: { uid: "stu_123" } } as never)).toBe("stu_123");
     const spy = vi.fn();

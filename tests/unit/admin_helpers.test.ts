@@ -31,6 +31,48 @@ describe("Admin Dashboard & Studio Pure Helpers (admin_dashboard/helpers.js)", (
     );
   });
 
+  it("jsArg yields a JS literal that cannot break out of an inline onclick attribute (stored-XSS regression)", () => {
+    const payloads = [
+      "x');window.__PWNED=1;//",
+      "x\");window.__PWNED=1;//",
+      "x\\');window.__PWNED=1;//",
+      "</script><img src=x onerror=alert(1)>",
+      "line1\nline2\u2028\u2029",
+      "plain@example.com",
+      "",
+    ];
+    for (const payload of payloads) {
+      const attr = helpers.jsArg(payload);
+      // Simulate the HTML parser: decode entities in the attribute value, then run it as JS.
+      const decoded = attr
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&");
+      const sandbox: Record<string, unknown> = { __PWNED: undefined };
+      let received: unknown;
+      sandbox.capture = (v: unknown) => { received = v; };
+      vm.runInNewContext(`capture(${decoded})`, sandbox);
+      expect(received).toBe(payload); // value round-trips exactly...
+      expect(sandbox.__PWNED).toBeUndefined(); // ...and nothing else executed
+      expect(attr).not.toMatch(/[<>]/); // safe inside an HTML attribute
+    }
+    expect(helpers.jsArg(null)).toBe("&quot;&quot;");
+    expect(helpers.jsArg(42)).toBe("&quot;42&quot;");
+  });
+
+  it("dashboard source never interpolates data into quoted inline-handler arguments", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../../admin_dashboard/app.js"), "utf8");
+    // Forbidden: on*="fn('${value}')" — escapeHtml cannot protect that context.
+    const unsafe = src.match(/on(click|change|input|submit)="[^"]*'\$\{[^}]+\}'[^"]*"/g) || [];
+    expect(unsafe).toEqual([]);
+    // And every handler variable must be built with jsArg.
+    for (const name of ["gid", "sid", "lid", "pid", "semail", "suid", "subId"]) {
+      expect(src).not.toMatch(new RegExp(`const ${name} = escapeHtml\\(`));
+    }
+  });
+
   it("formatDirectPdfUrl converts Google Drive, Google Docs, and Dropbox share links", () => {
     expect(helpers.formatDirectPdfUrl("")).toBe("");
     expect(helpers.formatDirectPdfUrl(null)).toBe("");

@@ -74,3 +74,12 @@ tests/perf/results/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Legacy PocketBase backend (contains databases, superuser hashes & server secrets - never commit)
+pocketbase/
+run_pocketbase.bat
+
+# Local scratch exports / model dumps
+all_models.json
+all_models_utf8.json
+res.json

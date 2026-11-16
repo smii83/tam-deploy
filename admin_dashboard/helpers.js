@@ -34,6 +34,23 @@
       .replace(/'/g, '&#39;');
   }
 
+  /**
+   * Safe JavaScript string-literal argument for use INSIDE an inline HTML event
+   * handler attribute, e.g.  onclick="open(${jsArg(value)})".
+   *
+   * escapeHtml() alone is NOT safe there: the HTML parser decodes `&#39;` back
+   * to `'` before the attribute is executed as JavaScript, so a value such as
+   * x');alert(1);// would break out of a quoted argument (stored XSS).
+   * JSON.stringify produces a valid, fully-escaped JS string literal and
+   * escapeHtml then makes it safe for the (double-quoted) attribute context.
+   */
+  function jsArg(val) {
+    const s = val === null || val === undefined ? '' : String(val);
+    // U+2028/2029 are valid in JSON but were line terminators in older JS engines
+    const lit = JSON.stringify(s).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    return escapeHtml(lit);
+  }
+
   function formatDirectPdfUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return '';
     const url = rawUrl.trim();
@@ -114,6 +131,7 @@
     STUDIO_ADMIN_EMAILS,
     isAuthorizedAdmin,
     escapeHtml,
+    jsArg,
     formatDirectPdfUrl,
     lessonStatusBadge,
     lessonSegments,

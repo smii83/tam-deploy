@@ -37,10 +37,13 @@ test.describe("TAM Web E2E Tests (Playwright + Isolated Firebase Emulator)", () 
   const nonAdminPass = "StudentE2E!123";
   const createdStudentEmail = `e2e_student_${Date.now()}@test.com`;
   let nonAdminUid = "";
+  let adminUid = "";
   let gradeDocId = "e2e_grade_12";
 
   test.beforeAll(async () => {
-    await ensureAuthUser(adminEmail, adminPass);
+    adminUid = await ensureAuthUser(adminEmail, adminPass);
+    // Admin rights are granted by UID (admins/{uid}), never by e-mail address.
+    await db.collection("admins").doc(adminUid).set({ e2e: true });
     nonAdminUid = await ensureAuthUser(nonAdminEmail, nonAdminPass);
     await db.collection("grades").doc(gradeDocId).set({
       name_ar: "الصف الثاني عشر (تجريبي)",
@@ -66,6 +69,7 @@ test.describe("TAM Web E2E Tests (Playwright + Isolated Firebase Emulator)", () 
     for (const d of subRecords.docs) await d.ref.delete();
     await db.collection("grades").doc(gradeDocId).delete().catch(() => undefined);
     if (nonAdminUid) await admin.auth().deleteUser(nonAdminUid).catch(() => undefined);
+    if (adminUid) await db.collection("admins").doc(adminUid).delete().catch(() => undefined);
   });
 
   let blockedLiveUrls: string[] = [];

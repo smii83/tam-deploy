@@ -11,10 +11,13 @@ service cloud.firestore {
       return isAuth() && request.auth.uid == uid;
     }
 
+    // SECURITY: admins are identified by immutable Firebase UID, never by the
+    // e-mail claim (e-mails are unverified at sign-up, so anyone could register
+    // "admin@..." and inherit admin rights).
     function isAdmin() {
       return isAuth() && (
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
-        request.auth.token.email in ['tam.app83@gmail.com', 'tm.app83@gmail.com', 'tamteach01@gmail.com', 'admin@tam.com', 'admin@eduspark.com']
+        request.auth.uid in ['MNxzQVWbRxNVNTR8OO9wtzNsQhM2', 'VAcKQme6rAa0cQ5agaPJ4765twD2'] ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
 
